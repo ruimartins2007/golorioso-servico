@@ -1,0 +1,14 @@
+{
+  "name": "golorioso-monitor",
+  "private": true,
+  "type": "module",
+  "description": "Sincroniza jogos/tabelas e vigia bilhetes (corre no GitHub Actions, grátis)",
+  "scripts": {
+    "sync": "node run.mjs sync",
+    "tickets": "node run.mjs tickets"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.2.0",
+    "firebase-admin": "^13.0.0"
+  }
+}
