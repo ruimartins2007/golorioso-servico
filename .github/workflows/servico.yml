@@ -1,0 +1,64 @@
+# Golorioso — serviço automático (grátis em repositórios públicos do GitHub)
+#  - bilhetes:     procura anúncios de bilhetes e envia alertas (~5 em 5 min)
+#  - sincronizar:  atualiza jogos, competições e tabelas (todos os dias às 06:13 UTC)
+#  - manter-ativo: um registo vazio por mês, para o GitHub não desligar o serviço
+name: Golorioso
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+    - cron: '13 6 * * *'
+    - cron: '7 5 1 * *'
+  workflow_dispatch:
+    inputs:
+      tarefa:
+        description: Tarefa a correr agora
+        type: choice
+        options: [bilhetes, sincronizar, manter-ativo]
+        default: bilhetes
+
+jobs:
+  bilhetes:
+    if: github.event.schedule == '*/5 * * * *' || inputs.tarefa == 'bilhetes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    concurrency:
+      group: bilhetes
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node run.mjs tickets
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+  sincronizar:
+    if: github.event.schedule == '13 6 * * *' || inputs.tarefa == 'sincronizar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node run.mjs sync
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+
+  manter-ativo:
+    if: github.event.schedule == '7 5 1 * *' || inputs.tarefa == 'manter-ativo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "golorioso-bot"
+          git config user.email "golorioso-bot@users.noreply.github.com"
+          git commit --allow-empty -m "Manter o serviço ativo"
+          git push
